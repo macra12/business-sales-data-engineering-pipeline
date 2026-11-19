@@ -1,0 +1,26 @@
+services:
+  airflow:
+    build:
+      context: .
+      dockerfile: airflow/Dockerfile
+    command: standalone
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+      AIRFLOW__CORE__EXECUTOR: SequentialExecutor
+      PIPELINE_PROJECT_ROOT: /opt/airflow/project
+      PYTHONPATH: /opt/airflow/project/src
+      SALES_SNOWFLAKE_ACCOUNT: ${SALES_SNOWFLAKE_ACCOUNT:-YOUR_ORG-YOUR_ACCOUNT}
+      SALES_SNOWFLAKE_CONNECTION: ${SALES_SNOWFLAKE_CONNECTION:-}
+      SNOWFLAKE_HOME: /opt/airflow/project/.snowflake
+    ports:
+      - "8082:8080"
+    volumes:
+      - ./:/opt/airflow/project
+      - ./airflow/dags:/opt/airflow/dags
+      - ./airflow/logs:/opt/airflow/logs
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "http://localhost:8080/health"]
+      interval: 15s
+      timeout: 10s
+      retries: 10

@@ -1,0 +1,3 @@
+pandas>=2.1,<3.0
+# Use the Snowflake connector bundled with the pinned Airflow image.
+snowflake-connector-python==3.13.2

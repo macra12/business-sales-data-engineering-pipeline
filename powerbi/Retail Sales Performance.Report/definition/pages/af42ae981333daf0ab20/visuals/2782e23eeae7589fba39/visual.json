@@ -1,0 +1,39 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/visualContainer/2.1.0/schema.json",
+  "name": "2782e23eeae7589fba39",
+  "position": {
+    "x": 22,
+    "y": 8,
+    "width": 900,
+    "height": 55,
+    "z": 30,
+    "tabOrder": 38
+  },
+  "visual": {
+    "visualType": "textbox",
+    "drillFilterOtherVisuals": true,
+    "objects": {
+      "general": [
+        {
+          "properties": {
+            "paragraphs": [
+              {
+                "textRuns": [
+                  {
+                    "value": "Retail sales performance · Cambodian riel (KHR)",
+                    "textStyle": {
+                      "fontFamily": "Arial",
+                      "fontSize": "25pt",
+                      "fontWeight": "bold",
+                      "color": "#17394A"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

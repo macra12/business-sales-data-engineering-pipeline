@@ -1,0 +1,9 @@
+customer_id,customer_name,email,segment
+C001,Demo customer C001,c001@example.invalid,Consumer
+C002,Demo customer C002,c002@example.invalid,consumer
+C003,Demo customer C003,c003@example.invalid,Small Business
+C004,Demo customer C004,c004@example.invalid,SMB
+C005,Demo customer C005,c005@example.invalid,Corporate
+C006,Demo customer C006,,Consumer
+C006,Demo customer C006,,Consumer
+,Demo customer unassigned,,Consumer

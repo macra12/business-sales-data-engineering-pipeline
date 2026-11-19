@@ -1,0 +1,29 @@
+{
+  "name": "Retail Sales",
+  "dataColors": [
+    "#19679C",
+    "#A04470",
+    "#007F72",
+    "#6A7280"
+  ],
+  "background": "#FFFFFF",
+  "foreground": "#17394A",
+  "tableAccent": "#007F72",
+  "textClasses": {
+    "title": {
+      "fontFace": "Arial",
+      "fontSize": 14,
+      "color": "#17394A"
+    },
+    "label": {
+      "fontFace": "Arial",
+      "fontSize": 10,
+      "color": "#354F5D"
+    },
+    "callout": {
+      "fontFace": "Arial",
+      "fontSize": 25,
+      "color": "#17394A"
+    }
+  }
+}

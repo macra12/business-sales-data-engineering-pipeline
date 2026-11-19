@@ -1,0 +1,7 @@
+branch_id,branch_name,city,region
+B001, Bangkok Central ,Bangkok,Central
+B002,Chiang Mai North,Chiang mai,North
+B003,PHUKET SOUTH,Phuket,South
+B004,Khon Kaen East,Khon Kaen,North East
+B005,Invalid Branch,,Unknown
+B005,Invalid Branch,,Unknown

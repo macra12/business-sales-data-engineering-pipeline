@@ -1,0 +1,5 @@
+# Airflow imports the project from the Compose bind mount.
+**
+!airflow/
+!airflow/Dockerfile
+!requirements-airflow.txt

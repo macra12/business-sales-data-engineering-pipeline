@@ -1,0 +1,11 @@
+product_id,product_name,category,list_price
+P001,Wireless Mouse,electronics,$19.90
+P002,Mechanical Keyboard,Electronics,59.50
+P003,USB-C Hub, electronic ,34.00
+P004,Office Chair,Furniture,129.00
+P005,Standing Desk,office furniture,"8,990.00"
+P006,Notebook Pack,Stationery,5.50
+P007,Gel Pen Set,stationary,3.90
+P008,Water Bottle,Lifestyle,12.00
+P008,Water Bottle,Lifestyle,12.00
+P009,Damaged Item,Electronics,-5.00

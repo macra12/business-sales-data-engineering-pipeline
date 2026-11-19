@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sales overview · Retail analytics</title><style>/* REPORT_STYLE */</style></head>
+<body>
+<header class="mast"><i aria-hidden="true"><b></b><b></b><b></b></i>Retail analytics</header>
+<div class="workspace"><aside><h2>Filters</h2><div id="filters"></div>
+<button id="reset">Reset filters</button><hr><h2>Chart selection</h2>
+<div id="choices"></div><button id="all">Show all charts</button></aside>
+<main><header class="heading"><div><p>Sales report</p><h1>Sales overview</h1></div><span id="period"></span></header>
+<section class="metrics" aria-label="Key performance indicators" id="metrics"></section>
+<div class="section"><h2>Performance breakdown</h2><small>Drag ⠿ to reorder charts</small></div>
+<div id="charts"></div><p id="empty" hidden>Select a chart in the sidebar to display it.</p>
+<noscript>Enable JavaScript to view and filter this report.</noscript>
+</main></div>
+<script id="sales-data" type="application/json">REPORT_DATA</script><script>/* REPORT_SCRIPT */</script>
+</body></html>

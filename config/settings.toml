@@ -1,0 +1,11 @@
+[pipeline]
+source_directory = "data/source"
+raw_directory = "data/lake/raw"
+processed_directory = "data/lake/processed"
+warehouse_path = "outputs/warehouse/sales_warehouse.db"
+dashboard_path = "outputs/dashboard/sales_dashboard.html"
+log_level = "INFO"
+
+[quality]
+maximum_rejected_sales_ratio = 0.20
+required_datasets = ["sales", "products", "customers", "branches"]

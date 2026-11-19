@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Business Sales Data Engineering Pipeline</title>
+  <style>
+    :root { --navy:#102d46; --blue:#1c7293; --teal:#26a69a; --cream:#f5f1e8; --ink:#14202b; --muted:#5d6b77; --red:#c84b31; }
+    * { box-sizing:border-box; }
+    html,body { width:100%; height:100%; margin:0; overflow:hidden; font-family:"Segoe UI",Arial,sans-serif; background:#0a1f31; color:var(--ink); }
+    .deck { width:100%; height:100%; }
+    .slide { display:none; width:100vw; height:100vh; padding:7vh 7vw 6vh; background:var(--cream); position:relative; }
+    .slide.active { display:block; }
+    .slide::after { content:attr(data-page); position:absolute; right:3vw; bottom:2.4vh; color:#70808d; font-size:1.8vh; z-index:30; }
+    .cover { background:linear-gradient(125deg,var(--navy) 0 70%,var(--blue) 70%); color:white; padding-top:18vh; }
+    .cover::before { content:""; position:absolute; width:28vw; height:28vw; border:1.2vw solid #ffffff22; border-radius:50%; right:-6vw; top:-7vw; }
+    .kicker { color:var(--teal); font-size:2.3vh; font-weight:700; letter-spacing:.16em; text-transform:uppercase; margin-bottom:2vh; }
+    h1 { font-size:6.4vh; line-height:1.06; margin:0 0 3vh; max-width:75vw; }
+    h2 { color:var(--navy); font-size:4.2vh; line-height:1.12; margin:0 0 4vh; }
+    h3 { color:var(--blue); font-size:2.4vh; margin:0 0 1.5vh; }
+    p,li { font-size:2.35vh; line-height:1.45; }
+    .subtitle { font-size:2.6vh; color:#dbeaf3; max-width:60vw; }
+    .identity { margin-top:10vh; color:#dbeaf3; font-size:2.1vh; line-height:1.7; }
+    .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:4vw; }
+    .grid-4 { display:grid; grid-template-columns:repeat(4,1fr); gap:1.5vw; }
+    .flat-block { border-top:.55vh solid var(--teal); padding-top:2vh; }
+    ul,ol { margin:1vh 0; padding-left:1.5em; }
+    li { margin:1.1vh 0; }
+    .pipeline { display:grid; grid-template-columns:repeat(6,1fr); gap:1vw; align-items:stretch; margin-top:7vh; }
+    .stage { background:white; border-top:.6vh solid var(--blue); padding:2.2vh 1.2vw; min-height:14vh; box-shadow:0 .6vh 1.8vh #14324a18; }
+    .stage strong { display:block; color:var(--navy); font-size:2.1vh; margin-bottom:1vh; }
+    .stage span { color:var(--muted); font-size:1.65vh; line-height:1.3; }
+    .airflow { margin-top:3vh; padding:2vh; background:var(--navy); color:white; text-align:center; font-size:2.05vh; letter-spacing:.04em; }
+    .tree { font-family:Consolas,monospace; white-space:pre; font-size:1.7vh; line-height:1.5; background:#102d46; color:#e5f2f7; padding:2.4vh 2vw; }
+    .metric { padding:2.2vh 1.2vw; border-top:.65vh solid var(--teal); background:white; box-shadow:0 .5vh 1.5vh #14324a12; }
+    .metric span { display:block; color:var(--muted); font-size:1.75vh; }
+    .metric strong { display:block; color:var(--navy); font-size:3.4vh; margin-top:1vh; }
+    .quality-flow { display:grid; grid-template-columns:1.1fr .7fr 1.1fr 1.1fr; gap:1.5vw; margin:7vh 0 4vh; align-items:center; }
+    .quality-step { background:white; padding:3vh 1.5vw; text-align:center; border-top:.7vh solid var(--blue); }
+    .quality-step strong { display:block; font-size:4.4vh; color:var(--navy); }
+    .quality-step span { font-size:1.9vh; color:var(--muted); }
+    .quality-step.alert { border-color:var(--red); }
+    .schema { display:grid; grid-template-columns:1fr 1.3fr 1fr; grid-template-rows:1fr 1fr; gap:2vh 3vw; align-items:center; }
+    .table-box { background:white; padding:2vh 1.5vw; border-left:.55vh solid var(--blue); box-shadow:0 .4vh 1.3vh #14324a12; }
+    .table-box.fact { grid-column:2; grid-row:1 / span 2; border-color:var(--teal); padding:4vh 2vw; }
+    .table-box strong { display:block; font-size:2.2vh; color:var(--navy); margin-bottom:.8vh; }
+    .table-box span { font-size:1.55vh; color:var(--muted); line-height:1.5; }
+    .bars { margin-top:2vh; }
+    .bar-row { display:grid; grid-template-columns:12vw 1fr 10vw; gap:1vw; align-items:center; margin:1.5vh 0; font-size:1.75vh; }
+    .bar-track { background:#d9e5ea; height:2.2vh; }
+    .bar { background:var(--blue); height:100%; }
+    .note { margin-top:3vh; padding:2vh 1.5vw; background:#e3efef; border-left:.5vh solid var(--teal); font-size:2vh; }
+    .controls { position:fixed; left:2vw; bottom:1.8vh; z-index:10; color:#718493; font-size:1.6vh; }
+    .progress { position:fixed; left:0; bottom:0; height:.6vh; background:var(--teal); z-index:20; transition:width .2s; }
+    @media print { html,body { overflow:visible; background:white; } .slide { display:block !important; width:13.333in; height:7.5in; page-break-after:always; } .controls,.progress { display:none; } }
+  </style>
+</head>
+<body>
+<main class="deck">
+  <section class="slide cover active" data-page="1 / 10">
+    <div class="kicker">Data Engineering Final Project 1</div>
+    <h1>Business Sales Data Engineering Pipeline</h1>
+    <p class="subtitle">A governed ETL pipeline from raw retail files to trusted business reporting</p>
+    <div class="identity">Group: <strong>[Group Number]</strong><br>Members: <strong>[Member Names]</strong></div>
+  </section>
+  <section class="slide" data-page="2 / 10">
+    <div class="kicker">Business context</div>
+    <h2>Business problem and objective</h2>
+    <div class="grid-2">
+      <div class="flat-block"><h3>Current problem</h3><p>Sales, product, customer, and branch data arrive as separate files. Inconsistent values make reporting slow and unreliable.</p></div>
+      <div class="flat-block"><h3>Target outcome</h3><p>Management receives one dependable analytical platform for revenue, product performance, customer activity, and branch results.</p></div>
+    </div>
+    <div class="note"><strong>Scope:</strong> four related CSV datasets, a raw data lake, quality controls, a dimensional warehouse, Airflow orchestration, and business reporting.</div>
+  </section>
+  <section class="slide" data-page="3 / 10">
+    <div class="kicker">Source assessment</div>
+    <h2>Source data quality problems</h2>
+    <div class="grid-2">
+      <div><h3>Inconsistent structure</h3><ul><li>Mixed date formats</li><li>Currency symbols and thousands separators</li><li>Category, segment, branch, and payment labels</li></ul></div>
+      <div><h3>Invalid or incomplete records</h3><ul><li>Duplicate dimension and transaction keys</li><li>Missing customer and sales price values</li><li>Negative quantity or price</li><li>Unknown product, customer, or branch references</li></ul></div>
+    </div>
+    <div class="note">The pipeline fixes safe, explainable issues and quarantines records that could corrupt business metrics.</div>
+  </section>
+  <section class="slide" data-page="4 / 10">
+    <div class="kicker">Technical design</div>
+    <h2>ETL architecture</h2>
+    <div class="pipeline">
+      <div class="stage"><strong>CSV source drop</strong><span>Sales, products, customers, branches</span></div>
+      <div class="stage"><strong>Raw data lake</strong><span>Dataset, ingestion date, run ID, hashes</span></div>
+      <div class="stage"><strong>Validate and clean</strong><span>Standardize, deduplicate, reference checks</span></div>
+      <div class="stage"><strong>Processed and quarantine</strong><span>Accepted rows and rejection reasons</span></div>
+      <div class="stage"><strong>SQLite warehouse</strong><span>FactSales and conformed dimensions</span></div>
+      <div class="stage"><strong>Analytics</strong><span>HTML, Streamlit, Power BI extracts</span></div>
+    </div>
+    <div class="airflow">Apache Airflow: ingest → validate and clean → load → publish report</div>
+    <div class="note"><strong>ETL decision:</strong> transformation happens before load so known-invalid transactions never enter FactSales.</div>
+  </section>
+  <section class="slide" data-page="5 / 10">
+    <div class="kicker">Implementation</div>
+    <h2>Repository and pipeline design</h2>
+    <div class="grid-2">
+      <div class="tree">src/       production package
+airflow/   orchestration DAG
+config/    paths and thresholds
+data/      source and lake zones
+sql/       schema and KPI queries
+dashboard/ interactive report
+docs/      governance and demo
+tests/     end-to-end checks</div>
+      <div><h3>Reusable functions</h3><p>The CLI, Airflow DAG, and tests call the same extraction, transformation, warehouse, and analytics functions.</p><h3>Run evidence</h3><p>Every run creates a raw manifest, SHA-256 hashes, row counts, a quality report, cleaned files, and quarantine reasons.</p></div>
+    </div>
+  </section>
+  <section class="slide" data-page="6 / 10">
+    <div class="kicker">Validated run</div>
+    <h2>Data quality results</h2>
+    <div class="quality-flow">
+      <div class="quality-step"><strong>31</strong><span>input sales rows</span></div>
+      <div class="quality-step"><strong>1</strong><span>duplicate removed</span></div>
+      <div class="quality-step"><strong>24</strong><span>accepted transactions</span></div>
+      <div class="quality-step alert"><strong>6</strong><span>quarantined transactions</span></div>
+    </div>
+    <div class="grid-2">
+      <div class="flat-block"><h3>Safe corrections</h3><p>Standardized labels and dates, filled missing prices from the product catalog, and assigned unmatched customer IDs to a shared fallback key.</p></div>
+      <div class="flat-block"><h3>Quality gate</h3><p>19.35% of input rows were quarantined. The run passed the configured maximum of 20%.</p></div>
+    </div>
+  </section>
+  <section class="slide" data-page="7 / 10">
+    <div class="kicker">Dimensional model</div>
+    <h2>Analytical warehouse</h2>
+    <div class="schema">
+      <div class="table-box"><strong>DimDate</strong><span>Date, month, quarter, year, weekday</span></div>
+      <div class="table-box fact"><strong>FactSales</strong><span>Grain: one accepted sales transaction<br><br>Quantity<br>Unit price<br>Discount rate<br>Gross revenue<br>Discount amount<br>Net revenue</span></div>
+      <div class="table-box"><strong>DimProduct</strong><span>Product, category, list price</span></div>
+      <div class="table-box"><strong>DimCustomer</strong><span>Customer and segment</span></div>
+      <div class="table-box"><strong>DimBranch</strong><span>Branch, city, region</span></div>
+    </div>
+    <div class="note">PipelineRun and DataQualityResult store audit evidence. Foreign keys and check constraints protect fact integrity.</div>
+  </section>
+  <section class="slide" data-page="8 / 10">
+    <div class="kicker">Analytics output</div>
+    <h2>Business results</h2>
+    <div class="grid-4">
+      <div class="metric"><span>Net revenue</span><strong>KHR 3,374,541</strong></div>
+      <div class="metric"><span>Orders</span><strong>24</strong></div>
+      <div class="metric"><span>Units sold</span><strong>108</strong></div>
+      <div class="metric"><span>Average order value</span><strong>KHR 140,606</strong></div>
+    </div>
+    <div class="grid-2" style="margin-top:4vh">
+      <div><h3>Monthly revenue</h3><div class="bars">
+        <div class="bar-row"><span>Jan 2026</span><div class="bar-track"><div class="bar" style="width:99.3%"></div></div><strong>KHR 1,139,101</strong></div>
+        <div class="bar-row"><span>Feb 2026</span><div class="bar-track"><div class="bar" style="width:100.0%"></div></div><strong>KHR 1,147,190</strong></div>
+        <div class="bar-row"><span>Mar 2026</span><div class="bar-track"><div class="bar" style="width:94.9%"></div></div><strong>KHR 1,088,251</strong></div>
+      </div></div>
+      <div><h3>Revenue by branch</h3><div class="bars">
+        <div class="bar-row"><span>Phuket South</span><div class="bar-track"><div class="bar" style="width:100.0%"></div></div><strong>KHR 2,144,560</strong></div>
+        <div class="bar-row"><span>Chiang Mai</span><div class="bar-track"><div class="bar" style="width:52.8%"></div></div><strong>KHR 1,131,647</strong></div>
+        <div class="bar-row"><span>Bangkok</span><div class="bar-track"><div class="bar" style="width:3.1%"></div></div><strong>KHR 65,875</strong></div>
+        <div class="bar-row"><span>Khon Kaen</span><div class="bar-track"><div class="bar" style="width:1.5%"></div></div><strong>KHR 32,459</strong></div>
+      </div></div>
+    </div>
+  </section>
+  <section class="slide" data-page="9 / 10">
+    <div class="kicker">Operations and governance</div>
+    <h2>Airflow, testing, and responsible access</h2>
+    <div class="grid-2">
+      <div class="flat-block"><h3>Reliable execution</h3><ul><li>Four ordered Airflow tasks with retry support</li><li>Two end-to-end tests pass</li><li>24 fact rows and zero orphaned dimension keys</li><li>Quality failures stop downstream loading</li></ul></div>
+      <div class="flat-block"><h3>Governed data</h3><ul><li>Least-privilege access by role</li><li>Customer email restricted and excluded from reports</li><li>Raw lineage retained with hashes and run IDs</li><li>Recommended retention: 12 months raw, 90 days processed</li></ul></div>
+    </div>
+  </section>
+  <section class="slide" data-page="10 / 10">
+    <div class="kicker">Handoff</div>
+    <h2>Demo and submission checklist</h2>
+    <div class="grid-2">
+      <div><h3>15–20 minute demo</h3><ol><li>Run the pipeline</li><li>Inspect raw, processed, quality, and quarantine outputs</li><li>Show the warehouse and Airflow graph</li><li>Explain the business dashboard</li><li>Run the tests</li></ol></div>
+      <div><h3>Before submission</h3><ul><li>Replace group and member placeholders</li><li>Share the private GitHub repository with the instructor</li><li>Record the presentation and successful demo</li><li>Add instructor-required screenshots</li></ul></div>
+    </div>
+    <div class="note"><strong>Project status:</strong> pipeline, tests, warehouse, analytics, documentation, and presentation are complete. Add group details and the recorded presentation before submission.</div>
+  </section>
+</main>
+<div class="controls">← → navigate · F full screen · P print</div>
+<div class="progress" id="progress"></div>
+<script>
+  const slides = [...document.querySelectorAll('.slide')];
+  let index = 0;
+  function show(next) {
+    index = Math.max(0, Math.min(slides.length - 1, next));
+    slides.forEach((slide, i) => slide.classList.toggle('active', i === index));
+    document.getElementById('progress').style.width = `${((index + 1) / slides.length) * 100}%`;
+    history.replaceState(null, '', `#${index + 1}`);
+  }
+  const initial = Number(location.hash.slice(1));
+  if (initial) index = Math.max(0, Math.min(slides.length - 1, initial - 1));
+  show(index);
+  document.addEventListener('keydown', event => {
+    if (['ArrowRight','PageDown',' '].includes(event.key)) show(index + 1);
+    if (['ArrowLeft','PageUp'].includes(event.key)) show(index - 1);
+    if (event.key.toLowerCase() === 'f') document.documentElement.requestFullscreen?.();
+    if (event.key.toLowerCase() === 'p') window.print();
+  });
+</script>
+</body>
+</html>
