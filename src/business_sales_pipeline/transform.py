@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import logging
-import re
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -72,8 +71,9 @@ def _clean_text(series: pd.Series) -> pd.Series:
 
 
 def _numeric(series: pd.Series) -> pd.Series:
-    cleaned = series.astype("string").str.replace(r"[^0-9.\-]", "", regex=True)
-    return pd.to_numeric(cleaned, errors="coerce")
+    cleaned = series.astype("string").str.strip().str.replace(r"^[$฿]\s*", "", regex=True)
+    valid = cleaned.str.fullmatch(r"[+-]?(?:(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d*)?|\.\d+)")
+    return pd.to_numeric(cleaned.where(valid).str.replace(",", "", regex=False), errors="coerce")
 
 
 def _discount(value: Any) -> float | None:
@@ -81,10 +81,10 @@ def _discount(value: Any) -> float | None:
         return 0.0
     text = str(value).strip()
     try:
-        number = float(re.sub(r"[^0-9.\-]", "", text))
+        number = float(text.removesuffix("%").strip())
     except ValueError:
         return None
-    return number / 100 if "%" in text else number
+    return number / 100 if text.endswith("%") else number
 
 
 def _sale_date(value: Any) -> pd.Timestamp | pd.NaT:
@@ -119,7 +119,10 @@ def _clean_products(frame: pd.DataFrame, quality: QualityTracker) -> pd.DataFram
     duplicate = data.duplicated("product_id", keep="first")
     quality.record("products", "duplicate product_id", duplicate.sum(), "kept first record")
     data = data.loc[~duplicate].copy()
-    invalid = data["product_id"].isna() | data["product_name"].isna() | data["list_price"].le(0)
+    invalid = (
+        data["product_id"].isna() | data["product_name"].isna()
+        | ~data["list_price"].gt(0).fillna(False)
+    )
     quality.record(
         "products",
         "required fields and positive list_price",
@@ -196,6 +199,7 @@ def _clean_sales(
     data = data.loc[~duplicate].copy()
     data["sale_date"] = data["sale_date"].map(_sale_date)
     data["quantity"] = _numeric(data["quantity"])
+    price_was_missing = data["unit_price"].fillna("").str.strip().eq("")
     data["unit_price"] = _numeric(data["unit_price"])
     data["discount_rate"] = data["discount"].map(_discount)
     data["payment_method"] = (
@@ -204,7 +208,7 @@ def _clean_sales(
     data["customer_id"] = data["customer_id"].fillna("CUST_UNKNOWN").replace("", "CUST_UNKNOWN")
 
     product_prices = products.set_index("product_id")["list_price"]
-    missing_price = data["unit_price"].isna() & data["product_id"].isin(product_prices.index)
+    missing_price = price_was_missing & data["product_id"].isin(product_prices.index)
     data.loc[missing_price, "unit_price"] = data.loc[
         missing_price, "product_id"
     ].map(product_prices)

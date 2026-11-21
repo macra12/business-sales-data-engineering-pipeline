@@ -6,11 +6,10 @@ import os
 import re
 import sqlite3
 from contextlib import closing
-from pathlib import Path
-from tempfile import NamedTemporaryFile
 
 from business_sales_pipeline.config import load_settings
 from business_sales_pipeline.currency import KHR_AMOUNTS
+from business_sales_pipeline.files import write_text_atomically
 
 TABLES = (
     "DimDate",
@@ -158,16 +157,7 @@ def publish_snapshot(settings, connection_name=None):
     path = settings.project_root / "outputs" / "snowflake" / "sync_sales.sql"
     path.parent.mkdir(exist_ok=True, parents=True)
     header = "-- Verify the destination account and warehouse before running all statements.\n"
-    with NamedTemporaryFile(
-        mode="w", dir=path.parent, encoding="utf-8", suffix=".tmp", delete=False
-    ) as stream:
-        temporary = Path(stream.name)
-        try:
-            stream.write(header + ";\n\n".join(statements) + ";\n")
-            stream.close()
-            temporary.replace(path)
-        finally:
-            temporary.unlink(missing_ok=True)
+    write_text_atomically(path, header + ";\n\n".join(statements) + ";\n")
     return str(path)
 
 

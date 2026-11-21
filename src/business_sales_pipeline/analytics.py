@@ -10,6 +10,7 @@ from pathlib import Path
 import pandas as pd
 
 from .config import Settings
+from .files import write_text_atomically
 
 KPI_EXTRACTS = (
     "monthly_sales",
@@ -17,6 +18,18 @@ KPI_EXTRACTS = (
     "product_performance",
     "category_performance",
 )
+
+# Restrict the Power BI export to fields used by the semantic model.
+REPORT_FIELDS = {
+    "FACTSALES": (
+        "SALE_ID", "DATE_KEY", "PRODUCT_KEY", "CUSTOMER_KEY", "BRANCH_KEY", "QUANTITY",
+        "NET_REVENUE", "DISCOUNT_AMOUNT", "NET_REVENUE_KHR", "DISCOUNT_AMOUNT_KHR",
+    ),
+    "DIMDATE": ("DATE_KEY", "FULL_DATE"),
+    "DIMPRODUCT": ("PRODUCT_KEY", "PRODUCT_NAME", "CATEGORY"),
+    "DIMBRANCH": ("BRANCH_KEY", "BRANCH_NAME", "REGION"),
+    "DIMCUSTOMER": ("CUSTOMER_KEY", "CUSTOMER_ID", "SEGMENT"),
+}
 
 
 def render_sales_report(connection: sqlite3.Connection) -> str:
@@ -53,6 +66,13 @@ def build_analytics_outputs(settings: Settings, warehouse_path: Path | None = No
     with closing(sqlite3.connect(database)) as connection:
         connection.execute("BEGIN")
         html = render_sales_report(connection)
+        model_data = {}
+        for table, columns in REPORT_FIELDS.items():
+            query = f"SELECT {', '.join(columns)} FROM {table} ORDER BY {columns[0]}"
+            model_data[table] = {
+                "columns": columns,
+                "rows": [tuple(row) for row in connection.execute(query)],
+            }
         frames = {}
         for name in KPI_EXTRACTS:
             query = (settings.project_root / "sql" / "kpis" / f"{name}.sql").read_text("utf-8")
@@ -70,6 +90,7 @@ def build_analytics_outputs(settings: Settings, warehouse_path: Path | None = No
 
     for name, frame in frames.items():
         frame.to_csv(output_dir / f"{name}.csv", index=False)
+    write_text_atomically(output_dir / "power_bi.json", json.dumps(model_data, allow_nan=False))
     (output_dir / "kpi_summary.json").write_text(json.dumps(totals, indent=2), encoding="utf-8")
 
     settings.dashboard_path.write_text(html, encoding="utf-8")

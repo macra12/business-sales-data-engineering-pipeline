@@ -481,12 +481,10 @@
             "source": {
               "expression": [
                 "let",
-                "    Server = Snowflake.Databases(SnowflakeServer, SalesWarehouse),",
-                "    Db = Server{[Name=\"BUSINESS_SALES_PROJECT\", Kind=\"Database\"]}[Data],",
-                "    Schema = Db{[Name=\"ANALYTICS\", Kind=\"Schema\"]}[Data],",
-                "    Source = Schema{[Name=\"FACTSALES\", Kind=\"Table\"]}[Data]",
+                "    Source = ReadSalesTable(\"FACTSALES\"),",
+                "    Fields = Table.SelectColumns(Source, {\"SALE_ID\", \"DATE_KEY\", \"PRODUCT_KEY\", \"CUSTOMER_KEY\", \"BRANCH_KEY\", \"QUANTITY\", \"NET_REVENUE\", \"DISCOUNT_AMOUNT\"})",
                 "in",
-                "    Table.SelectColumns(Source, {\"SALE_ID\", \"DATE_KEY\", \"PRODUCT_KEY\", \"CUSTOMER_KEY\", \"BRANCH_KEY\", \"QUANTITY\", \"NET_REVENUE\", \"DISCOUNT_AMOUNT\"})"
+                "    Fields"
               ],
               "type": "m"
             }
@@ -564,12 +562,10 @@
             "source": {
               "expression": [
                 "let",
-                "    Server = Snowflake.Databases(SnowflakeServer, SalesWarehouse),",
-                "    Db = Server{[Name=\"BUSINESS_SALES_PROJECT\", Kind=\"Database\"]}[Data],",
-                "    Schema = Db{[Name=\"ANALYTICS\", Kind=\"Schema\"]}[Data],",
-                "    Source = Schema{[Name=\"DIMDATE\", Kind=\"Table\"]}[Data]",
+                "    Source = ReadSalesTable(\"DIMDATE\"),",
+                "    Fields = Table.SelectColumns(Source, {\"DATE_KEY\", \"FULL_DATE\"})",
                 "in",
-                "    Table.SelectColumns(Source, {\"DATE_KEY\", \"FULL_DATE\"})"
+                "    Table.TransformColumnTypes(Fields, {{\"FULL_DATE\", type date}}, \"en-US\")"
               ],
               "type": "m"
             }
@@ -616,12 +612,10 @@
             "source": {
               "expression": [
                 "let",
-                "    Server = Snowflake.Databases(SnowflakeServer, SalesWarehouse),",
-                "    Db = Server{[Name=\"BUSINESS_SALES_PROJECT\", Kind=\"Database\"]}[Data],",
-                "    Schema = Db{[Name=\"ANALYTICS\", Kind=\"Schema\"]}[Data],",
-                "    Source = Schema{[Name=\"DIMBRANCH\", Kind=\"Table\"]}[Data]",
+                "    Source = ReadSalesTable(\"DIMBRANCH\"),",
+                "    Fields = Table.SelectColumns(Source, {\"BRANCH_KEY\", \"BRANCH_NAME\", \"REGION\"})",
                 "in",
-                "    Table.SelectColumns(Source, {\"BRANCH_KEY\", \"BRANCH_NAME\", \"REGION\"})"
+                "    Fields"
               ],
               "type": "m"
             }
@@ -668,12 +662,10 @@
             "source": {
               "expression": [
                 "let",
-                "    Server = Snowflake.Databases(SnowflakeServer, SalesWarehouse),",
-                "    Db = Server{[Name=\"BUSINESS_SALES_PROJECT\", Kind=\"Database\"]}[Data],",
-                "    Schema = Db{[Name=\"ANALYTICS\", Kind=\"Schema\"]}[Data],",
-                "    Source = Schema{[Name=\"DIMPRODUCT\", Kind=\"Table\"]}[Data]",
+                "    Source = ReadSalesTable(\"DIMPRODUCT\"),",
+                "    Fields = Table.SelectColumns(Source, {\"PRODUCT_KEY\", \"PRODUCT_NAME\", \"CATEGORY\"})",
                 "in",
-                "    Table.SelectColumns(Source, {\"PRODUCT_KEY\", \"PRODUCT_NAME\", \"CATEGORY\"})"
+                "    Fields"
               ],
               "type": "m"
             }
@@ -720,12 +712,10 @@
             "source": {
               "expression": [
                 "let",
-                "    Server = Snowflake.Databases(SnowflakeServer, SalesWarehouse),",
-                "    Db = Server{[Name=\"BUSINESS_SALES_PROJECT\", Kind=\"Database\"]}[Data],",
-                "    Schema = Db{[Name=\"ANALYTICS\", Kind=\"Schema\"]}[Data],",
-                "    Source = Schema{[Name=\"DIMCUSTOMER\", Kind=\"Table\"]}[Data]",
+                "    Source = ReadSalesTable(\"DIMCUSTOMER\"),",
+                "    Fields = Table.SelectColumns(Source, {\"CUSTOMER_KEY\", \"CUSTOMER_ID\", \"SEGMENT\"})",
                 "in",
-                "    Table.SelectColumns(Source, {\"CUSTOMER_KEY\", \"CUSTOMER_ID\", \"SEGMENT\"})"
+                "    Fields"
               ],
               "type": "m"
             }
@@ -1388,12 +1378,10 @@
             "source": {
               "expression": [
                 "let",
-                "    Server = Snowflake.Databases(SnowflakeServer, SalesWarehouse),",
-                "    Db = Server{[Name=\"BUSINESS_SALES_PROJECT\", Kind=\"Database\"]}[Data],",
-                "    Schema = Db{[Name=\"ANALYTICS\", Kind=\"Schema\"]}[Data],",
-                "    Source = Schema{[Name=\"FACTSALES\", Kind=\"Table\"]}[Data]",
+                "    Source = ReadSalesTable(\"FACTSALES\"),",
+                "    Fields = Table.SelectColumns(Source, {\"SALE_ID\", \"NET_REVENUE_KHR\", \"DISCOUNT_AMOUNT_KHR\"}, MissingField.UseNull)",
                 "in",
-                "    Table.SelectColumns(Source, {\"SALE_ID\", \"NET_REVENUE_KHR\", \"DISCOUNT_AMOUNT_KHR\"}, MissingField.UseNull)"
+                "    Fields"
               ],
               "type": "m"
             }
@@ -1411,6 +1399,31 @@
         "name": "SalesWarehouse",
         "kind": "m",
         "expression": "\"COMPUTE_WH\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=true]"
+      },
+      {
+        "name": "LocalSalesFile",
+        "kind": "m",
+        "expression": "\"\" meta [IsParameterQuery=true, Type=\"Text\", IsParameterQueryRequired=false]"
+      },
+      {
+        "name": "ReadSalesTable",
+        "kind": "m",
+        "expression": [
+          "(tableName as text) as table =>",
+          "    if LocalSalesFile <> null and Text.Trim(LocalSalesFile) <> \"\" then",
+          "        let",
+          "            Snapshot = Json.Document(File.Contents(LocalSalesFile)),",
+          "            Data = Record.Field(Snapshot, tableName)",
+          "        in",
+          "            Table.FromRows(Data[rows], Data[columns])",
+          "    else",
+          "        let",
+          "            Server = Snowflake.Databases(SnowflakeServer, SalesWarehouse),",
+          "            Database = Server{[Name=\"BUSINESS_SALES_PROJECT\", Kind=\"Database\"]}[Data],",
+          "            Schema = Database{[Name=\"ANALYTICS\", Kind=\"Schema\"]}[Data]",
+          "        in",
+          "            Schema{[Name=tableName, Kind=\"Table\"]}[Data]"
+        ]
       }
     ]
   }

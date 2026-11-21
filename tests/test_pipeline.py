@@ -85,9 +85,31 @@ def test_riel_reconciles_across_sales_warehouse_and_export(tmp_path: Path) -> No
     assert "SUM(NET_REVENUE_KHR)" in verify
     summary = json.loads((result.dashboard_path.parent / "kpi_summary.json").read_text())
     assert summary["total_revenue_khr"] == 3374541.07
+    snapshot = json.loads((result.dashboard_path.parent / "power_bi.json").read_text())
+    assert set(snapshot) == {"FACTSALES", "DIMDATE", "DIMPRODUCT", "DIMBRANCH", "DIMCUSTOMER"}
+    assert snapshot["DIMCUSTOMER"]["columns"] == ["CUSTOMER_KEY", "CUSTOMER_ID", "SEGMENT"]
+    fact = pd.DataFrame(snapshot["FACTSALES"]["rows"], columns=snapshot["FACTSALES"]["columns"])
+    assert fact["SALE_ID"].nunique() == 24
+    assert fact["QUANTITY"].sum() == 108
+    assert round(fact["NET_REVENUE_KHR"].sum(), 2) == summary["total_revenue_khr"]
+    for dimension, key in (("DIMDATE", "DATE_KEY"), ("DIMBRANCH", "BRANCH_KEY"),
+                           ("DIMCUSTOMER", "CUSTOMER_KEY"), ("DIMPRODUCT", "PRODUCT_KEY")):
+        rows = pd.DataFrame(snapshot[dimension]["rows"], columns=snapshot[dimension]["columns"])
+        assert rows[key].is_unique and fact[key].isin(rows[key]).all()
     sales.loc[0, "sale_date"] = "2027-01-01"
     with pytest.raises(ValueError, match="2027-01"):
         with_riel(sales, tmp_path / "config/monthly_fx.csv")
+
+
+def test_malformed_price_is_quarantined(tmp_path: Path) -> None:
+    settings = load_settings(_temporary_project(tmp_path))
+    sales_file = settings.source_directory / "sales.csv"
+    sales = pd.read_csv(sales_file, dtype=str, keep_default_na=False)
+    sales.loc[sales.sale_id == "S0030", "unit_price"] = "typo12.00"
+    sales.to_csv(sales_file, index=False)
+    result = run_pipeline(settings, run_id="malformed_price")
+    rejected = pd.read_csv(result.processed_directory / "quarantine_sales.csv")
+    assert "S0030" in set(rejected.sale_id)
 
 
 def test_legacy_warehouse_and_processed_sales_can_be_reloaded(tmp_path: Path) -> None:

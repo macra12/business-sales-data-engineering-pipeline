@@ -1,113 +1,57 @@
-# Power BI guide
+# Connect the sales report to Snowflake
 
-## Opening the Power BI project
+The supplied Power BI project already contains its charts, measures, and relationships. It opens in Import mode. To run it using local files, follow the [README](../README.md#open-the-power-bi-report). For Snowflake, first load the sales tables, then connect the report.
 
-Open `powerbi/Retail Sales Performance.pbip`. In **Home > Transform data > Edit parameters**, enter your Snowflake hostname for **SnowflakeServer** and your compute warehouse for **SalesWarehouse**. Select **Refresh** and sign in locally. The repository contains the report definition. The import cache is built on your machine.
+## 1. Load the sales warehouse
 
-## Recommended import
-
-Use the CSV files in `outputs/dashboard/` for the simplest demonstration:
-
-- `monthly_sales.csv`
-- `branch_performance.csv`
-- `product_performance.csv`
-- `category_performance.csv`
-
-Alternatively, install a SQLite ODBC driver and connect Power BI Desktop to `outputs/warehouse/sales_warehouse.db`.
-
-## Publish the warehouse to Snowflake
-
-Set `SALES_SNOWFLAKE_ACCOUNT` to your organization-account identifier in the
-shell running the export (or in a private Compose `.env` file). Enter that same
-identifier in both optional administrator worksheets. Run the worksheets in order.
-
-| Worksheet | Role | Result |
-|---|---|---|
-| `outputs/snowflake/sync_sales.sql` | SYSADMIN | Loads and checks the seven sales warehouse tables. |
-| `sql/setup_power_bi_reader.sql` | ACCOUNTADMIN | Creates the service login, grants read access to the five reporting tables and applies an IPv4 network policy to the service login only. |
-| `sql/generate_power_bi_token.sql` | ACCOUNTADMIN | Returns the service login's 15-day token secret on first creation. Copy it directly to the Power BI password field. |
-
-Select an existing warehouse in the new account for all three worksheets. In
-Power BI Desktop, start a new Snowflake connection with server
-`<organization>-<account>.snowflakecomputing.com`, that warehouse, and username
-`POWER_BI_SALES`. Use the Snowflake authentication option and the token issued
-by this account. The network policy uses the IPv4 address Snowflake sees for
-the setup worksheet. A different Desktop egress IP or a Power BI Service
-refresh needs its own authorized network access.
-
-From the project root, activate the Python environment and run:
+Run the local pipeline from the repository root. In the same PowerShell session, set the account identifier from your Snowflake account details.
 
 ```powershell
 $env:SALES_SNOWFLAKE_ACCOUNT = "YOUR_ORG-YOUR_ACCOUNT"
-python scripts/sync_snowflake.py --worksheet
+.\.venv\Scripts\python.exe scripts/sync_snowflake.py --worksheet
 ```
 
-Open the generated `outputs/snowflake/sync_sales.sql` in a Snowsight SQL worksheet.
-Select a compute warehouse and a role that can create the project database (such as
-`SYSADMIN` for the first run). Choose **Run all**. The script creates
-`BUSINESS_SALES_PROJECT.ANALYTICS`, copies the four dimensions, sales facts and two
-audit tables, and verifies row counts and net revenue before committing. The last
-query shows orders, units and revenue. The generated worksheet contains warehouse
-data, including customer contact fields, and is excluded from Git.
+Replace the example identifier with your actual organization and account. In Snowsight, upload `outputs/snowflake/sync_sales.sql` to your workspace. Select the target account, a running or auto-resuming compute warehouse, and a role with permission to create the project database. Use **Run all**. The worksheet loads seven tables into `BUSINESS_SALES_PROJECT.ANALYTICS`. Its final result for the sample is:
 
-To repeat the sync directly with a named Snowflake Python connection profile that
-specifies your account, role, warehouse and authentication method, run:
+| ORDERS | UNITS | NET_REVENUE_THB | NET_REVENUE_KHR |
+| ---: | ---: | ---: | ---: |
+| 24 | 108 | 26,305.30 | 3,374,541.07 |
+
+Keep the generated worksheet private. It contains the warehouse records.
+
+## 2. Choose a reader login
+
+Use an existing login with usage on the compute warehouse, database and schema, and read access to the five reporting tables. If your course account needs a dedicated Power BI login, an account administrator can run [reader setup](../sql/setup_power_bi_reader.sql), then [token generation](../sql/generate_power_bi_token.sql). Enter the same account identifier in both worksheets. Run reader setup from the network used by Power BI Desktop because the worksheet applies a network policy to the service login.
+
+Copy a newly issued token directly into the Snowflake password field for `POWER_BI_SALES`. Keep tokens out of source files, screenshots and chat. A token expires after the configured 15 days. A Power BI Service refresh may use a different network and requires its own authorized connection.
+
+## 3. Refresh the existing report
+
+Open `powerbi/Retail Sales Performance.pbip` in Power BI Desktop. Choose **Home → Transform data ▼ → Edit parameters**.
+
+| Parameter | Value for Snowflake |
+| --- | --- |
+| **LocalSalesFile** | Clear this field. A nonempty path selects the local warehouse export. |
+| **SnowflakeServer** | Account hostname ending in `.snowflakecomputing.com`, without `https://` or a Snowsight path |
+| **SalesWarehouse** | Compute warehouse name used for the load, such as `COMPUTE_WH` |
+
+Apply the parameters, select **Home → Refresh**, and sign in when prompted. Confirm the report shows 24 orders for the unfiltered sample. A fresh clone contains the report definition and builds its data cache on first refresh. [Microsoft Snowflake connector reference](https://learn.microsoft.com/en-us/power-query/connectors/snowflake)
+
+| Symptom | What to check |
+| --- | --- |
+| Empty visuals after opening a clone | Refresh and inspect the first error. For local mode, check that **LocalSalesFile** is the full path to the generated `power_bi.json`. Clear report filters before comparing totals. |
+| Database missing or unauthorized | Confirm the account and role used by Power BI can read `BUSINESS_SALES_PROJECT.ANALYTICS.FACTSALES`. Run the worksheet's final query in that account. |
+| Credentials rejected | Check the configured hostname and the saved credential under **Data source settings**. For a token login, check expiration and the authorized network. |
+
+## Repeat uploads
+
+For the command line, install the Snowflake extra and use a named writer profile with the same account, role and warehouse.
 
 ```powershell
-python -m pip install -e ".[snowflake]"
-python scripts/sync_snowflake.py --connection sales_project
+.\.venv\Scripts\python.exe -m pip install -e ".[snowflake]"
+.\.venv\Scripts\python.exe scripts/sync_snowflake.py --connection sales_project
 ```
 
-In Power BI Desktop, choose **Get data → Snowflake**, enter the account server and
-the same compute warehouse, then select **Import** and sign in. In Navigator, open
-`BUSINESS_SALES_PROJECT → ANALYTICS` and select `FACTSALES` and the four `DIM` tables.
-Refresh the report after each warehouse sync.
+For Airflow, place the writer profile in the private `.snowflake/connections.toml`, set `SALES_SNOWFLAKE_ACCOUNT` and `SALES_SNOWFLAKE_CONNECTION` in the Compose environment, and redeploy the configuration. Without a profile, the DAG exports the worksheet and skips the remote upload.
 
-## Model relationships
-
-For the warehouse connection, create one-to-many, single-direction relationships:
-
-- `DimDate[date_key]` to `FactSales[date_key]`
-- `DimProduct[product_key]` to `FactSales[product_key]`
-- `DimCustomer[customer_key]` to `FactSales[customer_key]`
-- `DimBranch[branch_key]` to `FactSales[branch_key]`
-
-Mark `DimDate[full_date]` as the date column.
-
-## Cambodian riel reporting
-
-Open `powerbi/Retail Sales Performance.pbip` for the report in Cambodian riel
-(KHR, ៛). The pipeline converts accepted sales using the sale month's rate and
-writes KHR amounts to SQLite for upload to Snowflake. Power BI keeps the original
-sales import columns so existing cached sales remain available when opening the
-project. After a refresh, it uses Snowflake's `NET_REVENUE_KHR` and
-`DISCOUNT_AMOUNT_KHR` by sale ID when available. For older imports it converts
-the recorded THB amounts using the January–March 2026 rates below. A sale with
-neither stored KHR nor a supported rate produces a missing-rate error.
-Average order value divides net revenue by distinct orders. The report displays
-whole riel. Refresh it after syncing the warehouse.
-
-The rates in `config/monthly_fx.csv` divide HMRC's KHR per pound by its THB per
-pound for the same month. Add a verified rate before processing a new month.
-
-The Airflow DAG exports `outputs/snowflake/sync_sales.sql` on each successful load.
-For automatic uploads, configure a Snowflake writer profile in the project's
-private `.snowflake/connections.toml`, set `SALES_SNOWFLAKE_CONNECTION` to the
-profile name in the Compose environment, and deploy the updated configuration.
-Without a configured profile the upload task shows **Skipped**.
-
-| Sale month | KHR per GBP | THB per GBP | Source |
-|---|---:|---:|---|
-| January 2026 | 5,343.3220 | 42.0047 | [HMRC January rates](https://www.trade-tariff.service.gov.uk/exchange_rates/view/2026-1) |
-| February 2026 | 5,395.9783 | 41.7131 | [HMRC February rates](https://www.trade-tariff.service.gov.uk/exchange_rates/view/2026-2) |
-| March 2026 | 5,452.0894 | 42.4965 | [HMRC March rates](https://www.trade-tariff.service.gov.uk/exchange_rates/view/2026-3) |
-
-## Suggested report page
-
-- KPI cards: Net Revenue, Orders, Units Sold, Average Order Value.
-- Line chart: Net Revenue by `DimDate[full_date]` or month.
-- Bar chart: Net Revenue by `DimBranch[branch_name]`.
-- Bar chart: Net Revenue and Units Sold by product or category.
-- Slicers: date, region, branch, category, customer segment.
-
-Keep customer email out of the report canvas and published semantic model.
+The model uses stored KHR amounts where available. Older THB-only imports use the January–March 2026 reporting rates. For later months, add verified rates to [monthly_fx.csv](../config/monthly_fx.csv), rerun the ETL, and publish the converted amounts before refreshing Power BI.
