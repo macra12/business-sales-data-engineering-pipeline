@@ -311,7 +311,7 @@
                 "value": "{\"isGeneralNumber\":true}"
               }
             ],
-            "dataType": "double",
+            "dataType": "int64",
             "isHidden": true,
             "lineageTag": "9ec208a9-e0bc-41ca-b669-643126fc1221",
             "sourceColumn": "DATE_KEY",
@@ -325,7 +325,7 @@
                 "value": "{\"isGeneralNumber\":true}"
               }
             ],
-            "dataType": "double",
+            "dataType": "int64",
             "isHidden": true,
             "lineageTag": "7d3f0fa6-e83a-4900-af54-938510375efb",
             "sourceColumn": "PRODUCT_KEY",
@@ -339,7 +339,7 @@
                 "value": "{\"isGeneralNumber\":true}"
               }
             ],
-            "dataType": "double",
+            "dataType": "int64",
             "isHidden": true,
             "lineageTag": "95559934-e525-40af-8504-0176c583f193",
             "sourceColumn": "CUSTOMER_KEY",
@@ -353,7 +353,7 @@
                 "value": "{\"isGeneralNumber\":true}"
               }
             ],
-            "dataType": "double",
+            "dataType": "int64",
             "isHidden": true,
             "lineageTag": "b4666070-ace7-45a3-a665-123b7eeca379",
             "sourceColumn": "BRANCH_KEY",
@@ -371,7 +371,7 @@
                 "value": "{\"isGeneralNumber\":true}"
               }
             ],
-            "dataType": "double",
+            "dataType": "int64",
             "lineageTag": "c25b68bf-faba-493f-b925-3234c6b3b2dd",
             "sourceColumn": "QUANTITY",
             "summarizeBy": "sum"
@@ -388,7 +388,7 @@
                 "value": "{\"isGeneralNumber\":true}"
               }
             ],
-            "dataType": "double",
+            "dataType": "decimal",
             "isHidden": true,
             "lineageTag": "3e37fa43-0606-4c51-a6b5-9249a5cbf789",
             "sourceColumn": "NET_REVENUE",
@@ -406,7 +406,7 @@
                 "value": "{\"isGeneralNumber\":true}"
               }
             ],
-            "dataType": "double",
+            "dataType": "decimal",
             "isHidden": true,
             "lineageTag": "8aeac0a4-d669-45f2-a61f-41908bf2e004",
             "sourceColumn": "DISCOUNT_AMOUNT",
@@ -484,7 +484,16 @@
                 "    Source = ReadSalesTable(\"FACTSALES\"),",
                 "    Fields = Table.SelectColumns(Source, {\"SALE_ID\", \"DATE_KEY\", \"PRODUCT_KEY\", \"CUSTOMER_KEY\", \"BRANCH_KEY\", \"QUANTITY\", \"NET_REVENUE\", \"DISCOUNT_AMOUNT\"})",
                 "in",
-                "    Fields"
+                "    Table.TransformColumnTypes(Fields, {",
+                "        {\"SALE_ID\", type text},",
+                "        {\"DATE_KEY\", Int64.Type},",
+                "        {\"PRODUCT_KEY\", Int64.Type},",
+                "        {\"CUSTOMER_KEY\", Int64.Type},",
+                "        {\"BRANCH_KEY\", Int64.Type},",
+                "        {\"QUANTITY\", Int64.Type},",
+                "        {\"NET_REVENUE\", Currency.Type},",
+                "        {\"DISCOUNT_AMOUNT\", Currency.Type}",
+                "    }, \"en-US\")"
               ],
               "type": "m"
             }
@@ -502,7 +511,7 @@
                 "value": "{\"isGeneralNumber\":true}"
               }
             ],
-            "dataType": "double",
+            "dataType": "int64",
             "isHidden": true,
             "lineageTag": "a6a5d724-b6fb-4066-b208-5a98220d613c",
             "sourceColumn": "DATE_KEY",
@@ -565,7 +574,10 @@
                 "    Source = ReadSalesTable(\"DIMDATE\"),",
                 "    Fields = Table.SelectColumns(Source, {\"DATE_KEY\", \"FULL_DATE\"})",
                 "in",
-                "    Table.TransformColumnTypes(Fields, {{\"FULL_DATE\", type date}}, \"en-US\")"
+                "    Table.TransformColumnTypes(Fields, {",
+                "        {\"DATE_KEY\", Int64.Type},",
+                "        {\"FULL_DATE\", type date}",
+                "    }, \"en-US\")"
               ],
               "type": "m"
             }
@@ -583,7 +595,7 @@
                 "value": "{\"isGeneralNumber\":true}"
               }
             ],
-            "dataType": "double",
+            "dataType": "int64",
             "isHidden": true,
             "lineageTag": "36893fb6-2a98-4b20-8941-1ad83de3b7ad",
             "sourceColumn": "BRANCH_KEY",
@@ -615,7 +627,11 @@
                 "    Source = ReadSalesTable(\"DIMBRANCH\"),",
                 "    Fields = Table.SelectColumns(Source, {\"BRANCH_KEY\", \"BRANCH_NAME\", \"REGION\"})",
                 "in",
-                "    Fields"
+                "    Table.TransformColumnTypes(Fields, {",
+                "        {\"BRANCH_KEY\", Int64.Type},",
+                "        {\"BRANCH_NAME\", type text},",
+                "        {\"REGION\", type text}",
+                "    }, \"en-US\")"
               ],
               "type": "m"
             }
@@ -633,7 +649,7 @@
                 "value": "{\"isGeneralNumber\":true}"
               }
             ],
-            "dataType": "double",
+            "dataType": "int64",
             "isHidden": true,
             "lineageTag": "4d72d1e6-5e75-4821-817e-c8fa97177df5",
             "sourceColumn": "PRODUCT_KEY",
@@ -665,7 +681,11 @@
                 "    Source = ReadSalesTable(\"DIMPRODUCT\"),",
                 "    Fields = Table.SelectColumns(Source, {\"PRODUCT_KEY\", \"PRODUCT_NAME\", \"CATEGORY\"})",
                 "in",
-                "    Fields"
+                "    Table.TransformColumnTypes(Fields, {",
+                "        {\"PRODUCT_KEY\", Int64.Type},",
+                "        {\"PRODUCT_NAME\", type text},",
+                "        {\"CATEGORY\", type text}",
+                "    }, \"en-US\")"
               ],
               "type": "m"
             }
@@ -683,7 +703,7 @@
                 "value": "{\"isGeneralNumber\":true}"
               }
             ],
-            "dataType": "double",
+            "dataType": "int64",
             "isHidden": true,
             "lineageTag": "e86c9b01-802b-4a56-a362-7933def99608",
             "sourceColumn": "CUSTOMER_KEY",
@@ -715,7 +735,11 @@
                 "    Source = ReadSalesTable(\"DIMCUSTOMER\"),",
                 "    Fields = Table.SelectColumns(Source, {\"CUSTOMER_KEY\", \"CUSTOMER_ID\", \"SEGMENT\"})",
                 "in",
-                "    Fields"
+                "    Table.TransformColumnTypes(Fields, {",
+                "        {\"CUSTOMER_KEY\", Int64.Type},",
+                "        {\"CUSTOMER_ID\", type text},",
+                "        {\"SEGMENT\", type text}",
+                "    }, \"en-US\")"
               ],
               "type": "m"
             }
@@ -1381,7 +1405,11 @@
                 "    Source = ReadSalesTable(\"FACTSALES\"),",
                 "    Fields = Table.SelectColumns(Source, {\"SALE_ID\", \"NET_REVENUE_KHR\", \"DISCOUNT_AMOUNT_KHR\"}, MissingField.UseNull)",
                 "in",
-                "    Fields"
+                "    Table.TransformColumnTypes(Fields, {",
+                "        {\"SALE_ID\", type text},",
+                "        {\"NET_REVENUE_KHR\", Currency.Type},",
+                "        {\"DISCOUNT_AMOUNT_KHR\", Currency.Type}",
+                "    }, \"en-US\")"
               ],
               "type": "m"
             }
