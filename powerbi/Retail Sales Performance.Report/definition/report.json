@@ -20,6 +20,11 @@
           "name": "RetailSales",
           "path": "RetailSales",
           "type": "CustomTheme"
+        },
+        {
+          "name": "TuxGlobalInstitute.png",
+          "path": "TuxGlobalInstitute.png",
+          "type": "Image"
         }
       ]
     }
